@@ -1,8 +1,11 @@
 'use strict';
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const core = html.match(/\/\* SAI_ENGINE_CORE_START \*\/([\s\S]*?)\/\* SAI_ENGINE_CORE_END \*\//);
 const backup = html.match(/\/\* BACKUP_VALIDATION_START \*\/([\s\S]*?)\/\* BACKUP_VALIDATION_END \*\//);
