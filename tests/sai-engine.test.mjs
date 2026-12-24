@@ -14,9 +14,9 @@ assert.ok(backup, 'backup validation test seam exists');
 function sandbox(extra = {}) {
   let id = 0;
   const context = {
-    S: { sai: { version: 1, preferences: { dailyLimit: 3 }, plans: [], generatedTasks: [], history: [] } },
+    S: { sai: { version: 1, preferences: { defaultsSeeded: true }, plans: [], generatedTasks: [], history: [] } },
     sections: Array.from({ length: 14 }, (_, i) => ['section' + i]), schemas: {},
-    fresh: () => ({ version: 1, records: {}, settings: { title: 'Becoming Her', order: Array.from({ length: 14 }, (_, i) => 'section' + i), hidden: [] }, sai: { version: 1, preferences: { dailyLimit: 3 }, plans: [], generatedTasks: [], history: [] } }),
+    fresh: () => ({ version: 1, records: {}, settings: { title: 'Becoming Her', order: Array.from({ length: 14 }, (_, i) => 'section' + i), hidden: [] }, sai: { version: 1, preferences: { defaultsSeeded: true }, plans: [], generatedTasks: [], history: [] } }),
     num: value => Number(value) || 0, uid: () => 'test-' + (++id), today: () => '2026-12-24',
     shift: (date, days) => { const d = new Date(date + 'T12:00:00'); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); },
     daysBetween: (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000),
@@ -33,13 +33,23 @@ function plan(id, name, minutes, stepMinutes = 10) {
     { title: name + ' خطوة ثانية', easy: 'بديل سهل', minutes: stepMinutes }
   ] };
 }
-test('generates no more than three daily tasks and rotates between goals', () => {
+test('generates tasks beyond three and rotates between goals', () => {
   const c = sandbox(); c.S.sai.plans = [plan('a', 'A', 60), plan('b', 'B', 60)];
   assert.equal(c.api.saiGenerate('2026-12-24'), true);
-  assert.equal(c.S.sai.generatedTasks.length, 3);
-  assert.deepEqual(Array.from(c.S.sai.generatedTasks, x => x.planId), ['a', 'b', 'a']);
+  assert.equal(c.S.sai.generatedTasks.length, 12);
+  assert.deepEqual(Array.from(c.S.sai.generatedTasks.slice(0, 6), x => x.planId), ['a', 'b', 'a', 'b', 'a', 'b']);
 });
-test('respects each goal daily time budget', () => {
+
+test('seeds the approved personal plans once and preserves the weekly self-care day as unset', () => {
+  const c = sandbox(); c.S.sai.preferences.defaultsSeeded = false;
+  c.api.saiEnsure();
+  assert.deepEqual(Array.from(c.S.sai.plans, p => p.id), ['sai-quran-2027','sai-french-b1-2027','sai-career-search','sai-self-care-weekly']);
+  assert.equal(c.S.sai.plans.find(p => p.id === 'sai-french-b1-2027').weeklyDays, 6);
+  assert.equal(c.S.sai.plans.find(p => p.id === 'sai-self-care-weekly').weekly.day, null);
+  c.api.saiEnsure(); assert.equal(c.S.sai.plans.length, 4);
+});
+
+test('respects each goal daily time budget without a numeric task cap', () => {
   const c = sandbox(); c.S.sai.plans = [plan('a', 'A', 15, 10), plan('b', 'B', 20, 15)];
   c.api.saiGenerate('2026-12-24'); const used = {};
   for (const task of c.S.sai.generatedTasks) used[task.planId] = (used[task.planId] || 0) + task.minutes;
@@ -60,6 +70,8 @@ test('weekly task appears on its chosen day and remains through Sunday', () => {
   assert.equal(c.api.saiWeekly('2026-12-23').length, 0);
   assert.equal(c.api.saiWeekly('2026-12-24').length, 1);
   assert.equal(c.api.saiWeekly('2026-12-27').length, 1);
+  c.S.sai.plans[0].weekly.day = null;
+  assert.equal(c.api.saiWeekly('2026-12-24').length, 0);
 });
 test('weekly completion uses the latest event, including undo', () => {
   const c = sandbox(); c.S.sai.plans = [{ id: 'w', name: 'Weekly', weekly: { title: 'Weekly task', day: 0 } }];
