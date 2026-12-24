@@ -19,11 +19,12 @@ function sandbox(extra = {}) {
     fresh: () => ({ version: 1, records: {}, settings: { title: 'Becoming Her', order: Array.from({ length: 14 }, (_, i) => 'section' + i), hidden: [] }, sai: { version: 1, preferences: { dailyLimit: 3 }, plans: [], generatedTasks: [], history: [] } }),
     num: value => Number(value) || 0, uid: () => 'test-' + (++id), today: () => '2026-12-24',
     shift: (date, days) => { const d = new Date(date + 'T12:00:00'); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); },
+    daysBetween: (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000),
     save() {}, render() {}, openModal() {}, btn() { return ''; }, esc: value => String(value ?? ''), navBtn() { return ''; }, icon() { return ''; },
     ...extra
   };
   vm.createContext(context);
-  vm.runInContext(core[1] + '\n' + backup[1] + '\nglobalThis.api = {saiEnsure,saiGenerate,saiWeekly,saiUseEasy,saiMark,validBackup,restoreBackup};', context);
+  vm.runInContext(core[1] + '\n' + backup[1] + '\nglobalThis.api = {saiEnsure,saiGenerate,saiWeekly,saiUseEasy,saiHistoryRecent,saiMark,validBackup,restoreBackup};', context);
   return context;
 }
 function plan(id, name, minutes, stepMinutes = 10) {
@@ -71,6 +72,15 @@ test('easy version is capped at five minutes', () => {
   const c = sandbox(); c.S.sai.generatedTasks = [{ id: 't', title: 'Original task', easy: 'Easy task', minutes: 20, usedEasy: false }];
   assert.equal(c.api.saiUseEasy('t'), true); assert.equal(c.S.sai.generatedTasks[0].title, 'Easy task');
   assert.equal(c.S.sai.generatedTasks[0].minutes, 5); assert.equal(c.S.sai.generatedTasks[0].usedEasy, true);
+});
+test('history is limited to the last 14 days and ordered newest first', () => {
+  const c = sandbox();
+  c.S.sai.history = [
+    { id: 'old', date: '2026-12-01', status: 'done' },
+    { id: 'newer', date: '2026-12-20', status: 'done' },
+    { id: 'latest', date: '2026-12-24', status: 'done' }
+  ];
+  assert.deepEqual(Array.from(c.api.saiHistoryRecent('2026-12-24'), x => x.id), ['latest', 'newer']);
 });
 test('old backups validate and restore with an empty SAI section', () => {
   const c = sandbox(); const oldBackup = { version: 1, records: {}, settings: { order: Array.from({ length: 14 }, (_, i) => 'section' + i), hidden: [] } };
