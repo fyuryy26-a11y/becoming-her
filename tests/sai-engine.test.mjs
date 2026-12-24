@@ -33,11 +33,17 @@ function plan(id, name, minutes, stepMinutes = 10) {
     { title: name + ' خطوة ثانية', easy: 'بديل سهل', minutes: stepMinutes }
   ] };
 }
-test('generates no more than three daily tasks and rotates between goals', () => {
+test('generates every fitting daily task without a fixed count cap and rotates between goals', () => {
   const c = sandbox(); c.S.sai.plans = [plan('a', 'A', 60), plan('b', 'B', 60)];
   assert.equal(c.api.saiGenerate('2026-12-24'), true);
-  assert.equal(c.S.sai.generatedTasks.length, 3);
-  assert.deepEqual(Array.from(c.S.sai.generatedTasks, x => x.planId), ['a', 'b', 'a']);
+  assert.equal(c.S.sai.generatedTasks.length, 4);
+  assert.deepEqual(Array.from(c.S.sai.generatedTasks, x => x.planId), ['a', 'b', 'a', 'b']);
+});
+test('generates all distinct steps that fit a goal budget', () => {
+  const c = sandbox();
+  c.S.sai.plans = [{ id: 'many', name: 'Many', minutes: 60, active: true, cursor: 0, steps: Array.from({length: 6}, (_, i) => ({title: 'Step '+i, easy: 'Easy '+i, minutes: 10})) }];
+  c.api.saiGenerate('2026-12-24');
+  assert.equal(c.S.sai.generatedTasks.length, 6);
 });
 test('respects each goal daily time budget', () => {
   const c = sandbox(); c.S.sai.plans = [plan('a', 'A', 15, 10), plan('b', 'B', 20, 15)];
