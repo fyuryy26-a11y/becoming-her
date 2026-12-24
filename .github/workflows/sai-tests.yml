@@ -1,5 +1,6 @@
 name: SAI regression tests
 on:
+  workflow_dispatch:
   push:
     branches: [feat/sai-engine-v1]
   pull_request:
