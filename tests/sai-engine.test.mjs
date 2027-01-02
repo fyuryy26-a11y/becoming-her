@@ -62,7 +62,7 @@ test('respects each goal daily time budget without a numeric task cap', () => {
   assert.ok((used.a || 0) <= 15); assert.ok((used.b || 0) <= 20);
 });
 
-test('does not repeat the same plan step twice on one day', () => {
+test('does not repeat a plan step within a single generated day', () => {
   const c = sandbox(); c.S.sai.plans = [plan('a', 'A', 60, 10)];
   c.api.saiGenerate('2026-12-24');
   assert.equal(c.S.sai.generatedTasks.length, 2);
