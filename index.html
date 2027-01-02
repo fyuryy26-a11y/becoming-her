@@ -327,4 +327,5 @@ document.addEventListener('submit',e=>{let f=e.target;if(f.id!=='saiPlanForm'&&f
 
 fromHash();render();
 // Supabase is loaded on demand; the app's initial render never waits for the network.
+setTimeout(()=>{if(bhConfig().key)bhInit().catch(e=>bhStatus('تعذر بدء المزامنة: '+e.message))},1200);
 </script></body></html>
