@@ -323,6 +323,27 @@ function saiPlanForm(editId=''){
  openModal('<div class="row between"><h2 style="margin:0">'+(p?'تعديل جدولة الهدف':'جدولة هدف من Becoming Her')+'</h2>'+btn('إغلاق','close')+'</div><form id="saiPlanForm"><input type="hidden" name="planId" value="'+esc(p?.id||'')+'"><label class="field">ربط بهدف موجود (اختياري)<select name="goalId" id="saiGoalSource"><option value="">هدف جديد داخل سَعي</option>'+existing.map(g=>'<option value="'+esc(g.id)+'" '+(p?.goalId===g.id?'selected':'')+'>'+esc(g.name)+'</option>').join('')+'</select></label><p class="muted">اختاري هدفاً من «أهدافي» لربطه بجدول سَعي. لن يتغير الهدف الأصلي.</p><label class="field">اسم الهدف<input name="name" required maxlength="90" value="'+esc(p?.name||'')+'" placeholder="اسم الهدف"></label><label class="field">الوقت اليومي المخصص (بالدقائق)<input name="minutes" type="number" min="1" max="600" required value="'+(p?.minutes||60)+'"></label><label class="field">أيام التنفيذ أسبوعياً<select name="weeklyDays"><option value="7" '+((p?.weeklyDays||7)===7?'selected':'')+'>يومياً — 7 أيام</option><option value="6" '+(p?.weeklyDays===6?'selected':'')+'>6 أيام أسبوعياً</option><option value="5" '+(p?.weeklyDays===5?'selected':'')+'>5 أيام أسبوعياً</option></select></label><label class="field">خطوات الهدف — كل سطر خطوة واحدة<textarea name="steps" rows="6" required placeholder="عنوان الخطوة | البديل الأسهل | المدة بالدقائق">'+esc(lines)+'</textarea></label><p class="muted">مثال: مراجعة الدرس | مراجعة خمس مفردات | 20</p><button class="primary" type="submit">'+(p?'حفظ التعديلات':'حفظ الجدولة')+'</button></form>')
 }
 function saiWeeklyForm(){openModal('<div class="row between"><h2 style="margin:0">إضافة مهمة أسبوعية إلى Becoming Her</h2>'+btn('إغلاق','close')+'</div><form id="saiWeeklyForm"><label class="field">اسم المهمة<input name="name" required maxlength="100" placeholder="مثلاً: جلسة عناية أسبوعية"></label><label class="field">اليوم المفضل<select name="day"><option value="0">الاثنين</option><option value="1">الثلاثاء</option><option value="2">الأربعاء</option><option value="3">الخميس</option><option value="4">الجمعة</option><option value="5">السبت</option><option value="6">الأحد</option></select></label><button class="primary" type="submit">حفظ المهمة</button></form>')}
+function saiGenerate(d=today()){
+ let q=saiEnsure();if(q.generatedTasks.some(x=>x.date===d))return false;
+ let active=q.plans.filter(p=>p.active!==false&&p.steps?.length),used={},usedSteps={},out=[],guard=0;
+ if(!active.length)return false;
+ let dow=(new Date(d+'T12:00:00').getDay()+6)%7,week=shift(d,-dow);
+ while(guard++<1000){
+  let eligible=active.filter(p=>{
+   let remaining=num(p.minutes)-(used[p.id]||0);if(remaining<=0)return false;
+   if(p.weeklyDays){let scheduled=q.generatedTasks.filter(t=>t.planId===p.id&&t.date>=week&&t.date<shift(week,7)).map(t=>t.date);if(new Set(scheduled).size>=num(p.weeklyDays))return false;}
+   return p.steps.some((step,i)=>!usedSteps[p.id]?.has(i)&&num(step.minutes)>0&&num(step.minutes)<=remaining);
+  });
+  if(!eligible.length)break;
+  let p=eligible[(num(q.preferences.cursor)||0)%eligible.length];q.preferences.cursor=((num(q.preferences.cursor)||0)+1)%Math.max(1,eligible.length);
+  let remaining=num(p.minutes)-(used[p.id]||0),done=usedSteps[p.id]||new Set(),idx=-1;
+  for(let off=0;off<p.steps.length;off++){let i=((num(p.cursor)||0)+off)%p.steps.length,step=p.steps[i];if(!done.has(i)&&num(step.minutes)>0&&num(step.minutes)<=remaining){idx=i;break;}}
+  if(idx<0)continue;
+  let step=p.steps[idx];done.add(idx);usedSteps[p.id]=done;p.cursor=(idx+1)%p.steps.length;used[p.id]=(used[p.id]||0)+num(step.minutes);
+  out.push({id:uid(),date:d,planId:p.id,goal:p.name,title:step.title,easy:step.easy,minutes:num(step.minutes),status:'planned',usedEasy:false,createdAt:new Date().toISOString()});
+ }
+ q.generatedTasks.push(...out);return out.length>0
+}
 function saiWeekly(d=today()){let q=saiEnsure(),idx=(new Date(d+'T12:00:00').getDay()+6)%7,week=shift(d,-idx);return q.plans.filter(p=>p.weekly&&p.weekly.day!==null&&p.weekly.day!==''&&Number(p.weekly.day)<=idx).map(p=>{let id='weekly:'+p.id+':'+week;return {id,goal:p.name,title:p.weekly.title,date:shift(week,Number(p.weekly.day)),weekly:true,status:q.history.filter(h=>h.id===id).slice(-1)[0]?.status==='done'?'done':'planned'}})}
 function saiPage(){let q=saiEnsure(),d=today();if(!q.generatedTasks.some(x=>x.date===d)){saiGenerate(d);save();}let tasks=q.generatedTasks.filter(x=>x.date===d),weekly=saiWeekly(d),done=tasks.filter(x=>x.status==='done').length;
 const tabs=[['today','اليوم'],['plan','الخطة'],['history','السجل'],['adjust','التعديلات']];
