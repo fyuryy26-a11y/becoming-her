@@ -297,7 +297,7 @@ function saiDefaultPlans(){return [
 {title:'ابحثي عن عروض المختبر والكيمياء والجودة',easy:'اختاري إعلاناً واحداً مناسباً',minutes:30},
 {title:'قدمي ترشيحاً أو تابعي طلباً سابقاً',easy:'حدّثي سجل الترشيحات فقط',minutes:30}]},
 {id:'sai-self-care-weekly',name:'الاعتناء بالنفس',minutes:0,active:false,source:'personal-plan',revision:2,steps:[],weekly:{title:'جلسة عناية أسبوعية',day:null}},
-{id:'sai-digital-business-2027',name:'المشروع الرقمي — اختيار الفكرة وتقدير رأس المال',minutes:0,active:false,source:'personal-plan',revision:2,decisionRequired:true,steps:[]}
+{id:'sai-digital-business-2027',name:'المشروع الرقمي — اختيار الفكرة وتقدير رأس المال',minutes:30,weeklyDays:1,active:false,source:'personal-plan',revision:2,decisionRequired:true,steps:[{title:'قارني ثلاث أفكار رقمية تناسب مهاراتك ووقتك',easy:'اكتبي فكرتين أوليتين',minutes:15},{title:'قدّري تكلفة البداية وحددي أول اختبار للفكرة',easy:'اكتبي ثلاثة مصاريف محتملة',minutes:15}]}
 ] }
 function saiEnsure(){
  S.sai??={version:2,preferences:{},plans:[],generatedTasks:[],history:[]};
