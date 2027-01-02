@@ -202,7 +202,7 @@ function bhQueueSync(){
  if(!bhSyncEnabled||!bhClient||!bhSession||bhApplyingRemote)return;
  bhDirty=true;clearTimeout(bhSyncTimer);
  bhSyncTimer=setTimeout(async()=>{
-  if(bhSyncBusy)return;
+  if(bhSyncBusy){bhQueueSync();return}
   bhSyncBusy=true;
   try{await bhPushCloud()}catch(e){bhStatus('تعذرت المزامنة: '+e.message)}
   finally{bhSyncBusy=false}
