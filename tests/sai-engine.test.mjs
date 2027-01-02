@@ -36,17 +36,23 @@ function plan(id, name, minutes, stepMinutes = 10) {
 test('generates tasks beyond three and rotates between goals', () => {
   const c = sandbox(); c.S.sai.plans = [plan('a', 'A', 60), plan('b', 'B', 60)];
   assert.equal(c.api.saiGenerate('2026-12-24'), true);
-  assert.equal(c.S.sai.generatedTasks.length, 12);
-  assert.deepEqual(Array.from(c.S.sai.generatedTasks.slice(0, 6), x => x.planId), ['a', 'b', 'a', 'b', 'a', 'b']);
+  assert.equal(c.S.sai.generatedTasks.length, 4);
+  assert.deepEqual(Array.from(c.S.sai.generatedTasks, x => x.planId), ['a', 'b', 'a', 'b']);
 });
 
 test('seeds the approved personal plans once and preserves the weekly self-care day as unset', () => {
   const c = sandbox(); c.S.sai.preferences.defaultsSeeded = false;
   c.api.saiEnsure();
-  assert.deepEqual(Array.from(c.S.sai.plans, p => p.id), ['sai-quran-2027','sai-french-b1-2027','sai-career-search','sai-self-care-weekly']);
+  assert.deepEqual(Array.from(c.S.sai.plans, p => p.id), ['sai-quran-2027','sai-french-b1-2027','sai-career-search','sai-self-care-weekly','sai-digital-business-2027']);
   assert.equal(c.S.sai.plans.find(p => p.id === 'sai-french-b1-2027').weeklyDays, 6);
   assert.equal(c.S.sai.plans.find(p => p.id === 'sai-self-care-weekly').weekly.day, null);
-  c.api.saiEnsure(); assert.equal(c.S.sai.plans.length, 4);
+  assert.equal(c.S.sai.plans.find(p => p.id === 'sai-self-care-weekly').active, false);
+  const quran = c.S.sai.plans.find(p => p.id === 'sai-quran-2027');
+  assert.equal(quran.minutes, 120); assert.equal(quran.steps.length, 2);
+  assert.equal(quran.steps.reduce((n, x) => n + x.minutes, 0), 120);
+  const business = c.S.sai.plans.find(p => p.id === 'sai-digital-business-2027');
+  assert.equal(business.active, false); assert.equal(business.decisionRequired, true);
+  c.api.saiEnsure(); assert.equal(c.S.sai.plans.length, 5);
 });
 
 test('respects each goal daily time budget without a numeric task cap', () => {
@@ -55,6 +61,14 @@ test('respects each goal daily time budget without a numeric task cap', () => {
   for (const task of c.S.sai.generatedTasks) used[task.planId] = (used[task.planId] || 0) + task.minutes;
   assert.ok((used.a || 0) <= 15); assert.ok((used.b || 0) <= 20);
 });
+
+test('does not repeat the same plan step twice on one day', () => {
+  const c = sandbox(); c.S.sai.plans = [plan('a', 'A', 60, 10)];
+  c.api.saiGenerate('2026-12-24');
+  assert.equal(c.S.sai.generatedTasks.length, 2);
+  assert.equal(new Set(c.S.sai.generatedTasks.map(x => x.title)).size, 2);
+});
+
 test('does not duplicate a date when generation runs twice', () => {
   const c = sandbox(); c.S.sai.plans = [plan('a', 'A', 60)];
   c.api.saiGenerate('2026-12-24'); const before = c.S.sai.generatedTasks.length;
